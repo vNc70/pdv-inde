@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PDV Simples — Comanda</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Torcida INDEPENDENTE - São Carlos</h1>
+      <p class="muted">Registre consumos do rolê e veja quanto cada um deve</p>
+    </header>
+
+    <section class="top-row">
+      <div class="people-panel card">
+        <h2>Pessoas</h2>
+        <div class="add-person">
+          <input id="personName" placeholder="Nome (ex: João)" />
+          <button id="btnAddPerson">Adicionar</button>
+        </div>
+
+        <ul id="peopleList" class="list"></ul>
+      </div>
+
+      <div class="products-panel card">
+        <h2>Produtos</h2>
+        <div id="productButtons" class="product-buttons"></div>
+
+        <details class="add-product">
+          <summary>+ Adicionar / editar produto</summary>
+          <div class="row">
+            <input id="newProductName" placeholder="Nome do produto" />
+            <input id="newProductPrice" placeholder="Preço (ex: 10.50)" inputmode="decimal"/>
+            <button id="btnAddProduct">Salvar produto</button>
+          </div>
+          <small class="muted">Os produtos ficam salvos no navegador.</small>
+        </details>
+      </div>
+
+      <div class="summary-panel card">
+        <h2>Resumo</h2>
+        <div id="summaryTotal" class="big">R$ 0,00</div>
+        <div class="summary-actions">
+          <button id="btnExport">Exportar JSON</button>
+          <button id="btnImport">Importar JSON</button>
+          <button id="btnReset" class="danger">Zerar tudo</button>
+        </div>
+        <textarea id="importExportArea" placeholder="Área para colar JSON ao importar" rows="6"></textarea>
+      </div>
+    </section>
+
+    <section class="detail-row card">
+      <h2>Comanda — <span id="selectedPersonName">Nenhum selecionado</span></h2>
+
+      <div class="comanda">
+        <div class="items">
+          <table id="itemsTable">
+            <thead>
+              <tr><th>Item</th><th>Preço</th><th>Hora</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <aside class="right">
+          <div class="person-total">
+            <div>Total</div>
+            <div id="personTotal" class="big">R$ 0,00</div>
+          </div>
+
+          <div class="right-actions">
+            <button id="btnClearPerson">Limpar pessoa</button>
+            <button id="btnDeletePerson" class="danger">Remover pessoa</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <footer class="muted small">
+      Desenvolvido para estudo — versão 1.0. Dados salvos localmente no navegador (localStorage).
+    </footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
+<!-- <script src="script.js"></script> -->
