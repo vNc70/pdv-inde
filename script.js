@@ -274,7 +274,27 @@ function resetAll(){
   persist();
   alert('Dados zerados.');
 }
+function exportarParaTXT() {
+  const dados = JSON.parse(localStorage.getItem('pdvData')) || {};
+  
+  let texto = "=== Registro de Consumo ===\n\n";
+  
+  for (const pessoa in dados) {
+    texto += `${pessoa}:\n`;
+    dados[pessoa].forEach(item => {
+      texto += `  - ${item.nome}: R$${item.preco.toFixed(2)}\n`;
+    });
+    const total = dados[pessoa].reduce((sum, i) => sum + i.preco, 0);
+    texto += `  Total: R$${total.toFixed(2)}\n\n`;
+  }
 
+  // Cria um arquivo de texto temporário e força o download
+  const blob = new Blob([texto], { type: 'text/plain' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'registro_pdv.txt';
+  link.click();
+}
 // ------- Eventos DOM -------
 btnAddPerson.onclick = () => { addPerson(personNameInput.value); personNameInput.value = ''; };
 btnAddProduct.onclick = () => {
@@ -296,6 +316,10 @@ btnDeletePerson.onclick = () => {
     deletePerson(p.id);
   }
 };
+
+
+
+
 
 // Inicializa render
 render();
