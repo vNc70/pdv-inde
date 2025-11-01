@@ -274,27 +274,91 @@ function resetAll(){
   persist();
   alert('Dados zerados.');
 }
-function exportarParaTXT() {
-  const dados = JSON.parse(localStorage.getItem('pdvData')) || {};
-  
-  let texto = "=== Registro de Consumo ===\n\n";
-  
-  for (const pessoa in dados) {
-    texto += `${pessoa}:\n`;
-    dados[pessoa].forEach(item => {
-      texto += `  - ${item.nome}: R$${item.preco.toFixed(2)}\n`;
-    });
-    const total = dados[pessoa].reduce((sum, i) => sum + i.preco, 0);
-    texto += `  Total: R$${total.toFixed(2)}\n\n`;
-  }
+// Exportar para TXT (versão robusta que detecta vários formatos)
+window.exportarParaTXT = function() {
+  try {
+    const raw = localStorage.getItem('pdv_simples_v1') || localStorage.getItem('pdvData') || localStorage.getItem('pdv_simples') || localStorage.getItem('pdv');
+    if(!raw) {
+      alert('Nenhum dado encontrado no localStorage comumente usado. Verifique a chave.');
+      console.warn('localStorage keys:', Object.keys(localStorage));
+      return;
+    }
 
-  // Cria um arquivo de texto temporário e força o download
-  const blob = new Blob([texto], { type: 'text/plain' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = 'registro_pdv.txt';
-  link.click();
-}
+    const parsed = JSON.parse(raw);
+
+    // Tentar localizar os registros de pessoas/itens em várias formas
+    // 1) formato que eu forneci antes: { products: [...], people: [{ id, name, items: [...] }, ...], selectedPersonId: ... }
+    // 2) formato com registros por nome: { registros: { "Joao": [{nome, preco}, ...], ... } }
+    // 3) formato simples: { "Joao": [{nome, preco}, ...], ... }
+    let records = null;
+
+    if(parsed && Array.isArray(parsed.people)) {
+      // converte para um mapping { nome: [items] }
+      records = {};
+      parsed.people.forEach(p => {
+        const name = p.name || p.nome || ('user-' + (p.id||Math.random()));
+        records[name] = Array.isArray(p.items) ? p.items.map(it => {
+          // padroniza campos
+          return {
+            nome: it.name || it.nome || 'Item',
+            preco: Number(it.price ?? it.preco ?? 0)
+          };
+        }) : [];
+      });
+    } else if(parsed && parsed.registros && typeof parsed.registros === 'object') {
+      records = parsed.registros;
+    } else if(parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      // possivelmente já é um mapeamento nome -> array de itens
+      const maybe = parsed;
+      // fazer uma checagem: cada propriedade é array com objetos contendo preco/nome?
+      const keys = Object.keys(maybe);
+      const looksLikeMap = keys.length > 0 && keys.every(k => Array.isArray(maybe[k]));
+      if(looksLikeMap) {
+        records = maybe;
+      }
+    }
+
+    if(!records) {
+      alert('Formato de dados não reconhecido. Abra o console e cole aqui o conteúdo de localStorage para eu ajudar.');
+      console.log('parsed localStorage:', parsed);
+      return;
+    }
+
+    // Monta texto
+    let texto = "=== Registro de Consumo ===\n\n";
+    const pessoas = Object.keys(records);
+    if(pessoas.length === 0) texto += "(Nenhuma pessoa registrada)\n";
+
+    pessoas.forEach(nome => {
+      texto += `${nome}:\n`;
+      const itens = Array.isArray(records[nome]) ? records[nome] : [];
+      let total = 0;
+      itens.forEach(it => {
+        const itemNome = it.nome ?? it.name ?? 'Item';
+        const itemPreco = Number(it.preco ?? it.price ?? 0) || 0;
+        texto += `  - ${itemNome}: R$ ${itemPreco.toFixed(2)}\n`;
+        total += itemPreco;
+      });
+      texto += `  Total: R$ ${total.toFixed(2)}\n\n`;
+    });
+
+    // Forçar download
+    const blob = new Blob([texto], { type: 'text/plain' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'registro_pdv.txt';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(link.href);
+  } catch (err) {
+    console.error('Erro em exportarParaTXT:', err);
+    alert('Erro ao exportar (veja console para detalhes).');
+  }
+};
+
+
+
 // ------- Eventos DOM -------
 btnAddPerson.onclick = () => { addPerson(personNameInput.value); personNameInput.value = ''; };
 btnAddProduct.onclick = () => {
